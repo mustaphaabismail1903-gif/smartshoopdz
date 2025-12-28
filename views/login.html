@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول - SmartShop DZ</title>
+    <!-- مكتبات التصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        /* أنيميشن بسيط للظهور */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="container max-w-6xl mx-auto">
+        <!-- ترويسة الصفحة -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">SmartShop-DZ 🇩🇿</h1>
+            <p class="text-gray-500 text-lg">بوابة الدخول الموحدة</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+            <!-- ======================= 1. قسم البائعين (Sellers) ======================= -->
+            <div class="bg-white p-8 rounded-3xl shadow-xl border-t-8 border-indigo-600 relative overflow-hidden">
+                <div
+                    class="absolute top-0 left-0 bg-indigo-600 text-white px-4 py-1 rounded-br-xl text-xs font-bold shadow-md">
+                    للتجار</div>
+
+                <div class="text-center mb-6">
+                    <div
+                        class="w-20 h-20 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-4 text-indigo-600 text-3xl shadow-inner">
+                        <i class="fa-solid fa-store"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">فضاء البائعين</h2>
+                    <p class="text-xs text-gray-400 mt-1">أدر متجرك ومنتجاتك من هنا</p>
+                </div>
+
+                <!-- أزرار التبديل (دخول / تسجيل) -->
+                <div class="flex bg-gray-100 p-1 rounded-xl mb-6">
+                    <button onclick="toggleForm('seller', 'login')" id="btn-seller-login"
+                        class="flex-1 py-2 rounded-lg font-bold text-sm transition bg-white text-indigo-600 shadow-sm">دخول</button>
+                    <button onclick="toggleForm('seller', 'register')" id="btn-seller-register"
+                        class="flex-1 py-2 rounded-lg font-bold text-sm transition text-gray-500 hover:text-indigo-600">تسجيل
+                        جديد</button>
+                </div>
+
+                <!-- فورم دخول البائع -->
+                <div id="form-seller-login" class="fade-in space-y-4">
+                    <input type="email" id="seller-login-email" placeholder="بريد المتجر" class="input-indigo">
+                    <input type="password" id="seller-login-pass" placeholder="كلمة المرور" class="input-indigo">
+                    <button onclick="handleAuth('login', 'seller')" class="btn-indigo">
+                        دخول لوحة التحكم <i class="fa-solid fa-arrow-left mr-2"></i>
+                    </button>
+                </div>
+
+                <!-- فورم تسجيل بائع جديد (مخفي) -->
+                <div id="form-seller-register" class="hidden fade-in space-y-4">
+                    <input type="text" id="seller-reg-name" placeholder="اسم المتجر" class="input-indigo">
+                    <input type="email" id="seller-reg-email" placeholder="البريد الإلكتروني" class="input-indigo">
+                    <input type="password" id="seller-reg-pass" placeholder="كلمة المرور" class="input-indigo">
+                    <p class="text-xs text-indigo-400 bg-indigo-50 p-2 rounded border border-indigo-100">
+                        <i class="fa-solid fa-info-circle"></i> سيتم إنشاء حسابك بصلاحية "بائع".
+                    </p>
+                    <button onclick="handleAuth('register', 'seller')" class="btn-indigo-outline">
+                        إنشاء حساب بائع <i class="fa-solid fa-plus mr-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ======================= 2. قسم المشترين (Buyers) ======================= -->
+            <div class="bg-white p-8 rounded-3xl shadow-xl border-t-8 border-green-500 relative">
+                <div
+                    class="absolute top-0 left-0 bg-green-500 text-white px-4 py-1 rounded-br-xl text-xs font-bold shadow-md">
+                    للزبائن</div>
+
+                <div class="text-center mb-6">
+                    <div
+                        class="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600 text-3xl shadow-inner">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">الزبائن والزوار</h2>
+                    <p class="text-xs text-gray-400 mt-1">تسوق واستمتع بأفضل العروض</p>
+                </div>
+
+                <!-- زر الزائر -->
+                <button onclick="enterAsVisitor()"
+                    class="w-full bg-green-100 text-green-700 font-bold py-3 rounded-xl hover:bg-green-200 transition mb-6 flex items-center justify-center gap-2 border border-green-200">
+                    <i class="fa-solid fa-person-walking-luggage"></i> تصفح كزائر (بدون حساب)
+                </button>
+
+                <div class="relative flex py-2 items-center mb-6">
+                    <div class="flex-grow border-t border-gray-200"></div>
+                    <span class="flex-shrink-0 mx-4 text-gray-400 text-xs">أو سجل دخولك لمتابعة طلباتك</span>
+                    <div class="flex-grow border-t border-gray-200"></div>
+                </div>
+
+                <!-- تبديل مشتري -->
+                <div class="flex justify-center gap-6 mb-4 text-sm font-bold">
+                    <button onclick="toggleForm('buyer', 'login')" id="link-buyer-login"
+                        class="text-green-600 underline decoration-2 underline-offset-4">دخول</button>
+                    <button onclick="toggleForm('buyer', 'register')" id="link-buyer-register"
+                        class="text-gray-400 hover:text-green-600">حساب جديد</button>
+                </div>
+
+                <!-- فورم دخول المشتري -->
+                <div id="form-buyer-login" class="fade-in space-y-3">
+                    <input type="email" id="buyer-login-email" placeholder="البريد الشخصي" class="input-green">
+                    <input type="password" id="buyer-login-pass" placeholder="كلمة المرور" class="input-green">
+                    <button onclick="handleAuth('login', 'user')" class="btn-green">دخول</button>
+                </div>
+
+                <!-- فورم تسجيل مشتري جديد -->
+                <div id="form-buyer-register" class="hidden fade-in space-y-3">
+                    <input type="text" id="buyer-reg-name" placeholder="اسمك الكامل" class="input-green">
+                    <input type="email" id="buyer-reg-email" placeholder="البريد الإلكتروني" class="input-green">
+                    <input type="password" id="buyer-reg-pass" placeholder="كلمة المرور" class="input-green">
+                    <button onclick="handleAuth('register', 'user')" class="btn-green-outline">تسجيل حساب</button>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="text-center mt-8">
+            <a href="/" class="text-gray-400 hover:text-indigo-600 text-sm transition">عودة للصفحة الرئيسية</a>
+        </div>
+    </div>
+
+    <!-- تنسيقات Tailwind المخصصة -->
+    <style type="text/tailwindcss">
+        @layer components {
+            .input-indigo {
+                @apply w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 outline-none transition bg-gray-50;
+            }
+            .btn-indigo {
+                @apply w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition shadow-lg flex items-center justify-center;
+            }
+            .btn-indigo-outline {
+                @apply w-full border-2 border-indigo-600 text-indigo-600 font-bold py-3 rounded-lg hover:bg-indigo-50 transition;
+            }
+            .input-green {
+                @apply w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-200 focus:border-green-500 outline-none transition bg-white;
+            }
+            .btn-green {
+                @apply w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 transition shadow-md;
+            }
+            .btn-green-outline {
+                @apply w-full  border-2 border-green-600 text-green-600 font-bold py-3 rounded-lg hover:bg-green-50 transition;
+            }
+        }
+    </style>
+
+    <!-- المنطق البرمجي (JAVASCRIPT) -->
+    <script>
+        // 1. وظيفة التبديل بين الدخول والتسجيل (Design Logic)
+        function toggleForm(section, type) {
+            // قسم البائعين
+            if (section === 'seller') {
+                const loginForm = document.getElementById('form-seller-login');
+                const regForm = document.getElementById('form-seller-register');
+                const btnLogin = document.getElementById('btn-seller-login');
+                const btnReg = document.getElementById('btn-seller-register');
+
+                if (type === 'login') {
+                    loginForm.classList.remove('hidden');
+                    regForm.classList.add('hidden');
+                    btnLogin.className = "flex-1 py-2 rounded-lg font-bold text-sm transition bg-white text-indigo-600 shadow-sm";
+                    btnReg.className = "flex-1 py-2 rounded-lg font-bold text-sm transition text-gray-500 hover:text-indigo-600";
+                } else {
+                    loginForm.classList.add('hidden');
+                    regForm.classList.remove('hidden');
+                    btnReg.className = "flex-1 py-2 rounded-lg font-bold text-sm transition bg-white text-indigo-600 shadow-sm";
+                    btnLogin.className = "flex-1 py-2 rounded-lg font-bold text-sm transition text-gray-500 hover:text-indigo-600";
+                }
+            }
+            // قسم المشترين
+            else if (section === 'buyer') {
+                const loginForm = document.getElementById('form-buyer-login');
+                const regForm = document.getElementById('form-buyer-register');
+                const linkLogin = document.getElementById('link-buyer-login');
+                const linkReg = document.getElementById('link-buyer-register');
+
+                if (type === 'login') {
+                    loginForm.classList.remove('hidden');
+                    regForm.classList.add('hidden');
+                    linkLogin.className = "text-green-600 underline decoration-2 underline-offset-4";
+                    linkReg.className = "text-gray-400 hover:text-green-600";
+                } else {
+                    loginForm.classList.add('hidden');
+                    regForm.classList.remove('hidden');
+                    linkReg.className = "text-green-600 underline decoration-2 underline-offset-4";
+                    linkLogin.className = "text-gray-400 hover:text-green-600";
+                }
+            }
+        }
+
+        // 2. وظيفة التعامل مع السيرفر (Backend Connection)
+        async function handleAuth(action, role) {
+            let url = action === 'login' ? '/api/auth/login' : '/api/auth/register';
+            let data = {};
+
+            // تجميع البيانات حسب القسم
+            if (role === 'seller') {
+                if (action === 'login') {
+                    data.email = document.getElementById('seller-login-email').value;
+                    data.password = document.getElementById('seller-login-pass').value;
+                } else {
+                    data.username = document.getElementById('seller-reg-name').value;
+                    data.email = document.getElementById('seller-reg-email').value;
+                    data.password = document.getElementById('seller-reg-pass').value;
+                    data.role = 'seller'; // تحديد الدور كبائع
+                }
+            } else if (role === 'user') {
+                if (action === 'login') {
+                    data.email = document.getElementById('buyer-login-email').value;
+                    data.password = document.getElementById('buyer-login-pass').value;
+                } else {
+                    data.username = document.getElementById('buyer-reg-name').value;
+                    data.email = document.getElementById('buyer-reg-email').value;
+                    data.password = document.getElementById('buyer-reg-pass').value;
+                    data.role = 'user'; // تحديد الدور كمشتري
+                }
+            }
+
+            // التحقق من الحقول الفارغة
+            if (!data.email || !data.password) {
+                return alert('⚠️ الرجاء ملء جميع الحقول المطلوبة');
+            }
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    if (action === 'register') {
+                        alert('✅ تم إنشاء الحساب بنجاح! الرجاء تسجيل الدخول الآن.');
+                        // إعادة تحميل الصفحة ليعود لنموذج الدخول
+                        window.location.reload();
+                    } else {
+                        // === هنا يتم توجيه المستخدم حسب دوره ===
+                        redirectUser(result);
+                    }
+                } else {
+                    alert('❌ خطأ: ' + (result.error || 'فشلت العملية'));
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert('حدث خطأ في الاتصال بالسيرفر');
+            }
+        }
+
+        // 3. دالة التوجيه المركزية (Routing Logic)
+        function redirectUser(userData) {
+            // حفظ البيانات في المتصفح
+            localStorage.setItem('user_id', userData.userId);
+            localStorage.setItem('username', userData.username);
+            localStorage.setItem('user_role', userData.role);
+
+            // التحقق والتوجيه
+            if (userData.role === 'admin') {
+                window.location.href = 'admin-dashboard.html'; // 1. للأدمن
+            } else if (userData.role === 'seller') {
+                window.location.href = 'seller-dashboard.html'; // 2. للبائع
+            } else {
+                window.location.href = 'index.html'; // 3. للمشتري
+            }
+        }
+
+        // 4. دالة الزائر
+        function enterAsVisitor() {
+            localStorage.clear(); // مسح أي بيانات سابقة
+            localStorage.setItem('user_role', 'visitor');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+
+</html>

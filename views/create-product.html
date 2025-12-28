@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إضافة منتج جديد</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 400px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            /* لضمان عدم تجاوز الحواف */
+        }
+
+        button {
+            width: 100%;
+            background-color: #28a745;
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #218838;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 15px;
+            text-decoration: none;
+            color: #007bff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>📦 إضافة منتج جديد</h2>
+        <form id="productForm">
+            <label>اسم المنتج:</label>
+            <input type="text" id="name" placeholder="مثال: iPhone 13" required>
+
+            <label>السعر (DZD):</label>
+            <input type="number" id="price" placeholder="مثال: 120000" required>
+
+            <label>الفئة (Category):</label>
+            <select id="category" required>
+                <option value="" disabled selected>اختر الفئة</option>
+                <option value="Electronics">إلكترونيات</option>
+                <option value="Phones">هواتف</option>
+                <option value="Computers">حواسيب</option>
+                <option value="Clothing">ملابس</option>
+                <option value="Home">أدوات منزلية</option>
+            </select>
+
+            <label>الولاية:</label>
+            <select id="wilaya" required>
+                <option value="" disabled selected>اختر الولاية</option>
+                <option value="Adrar">01 - Adrar</option>
+                <option value="Chlef">02 - Chlef</option>
+                <option value="Laghouat">03 - Laghouat</option>
+                <option value="Algiers">16 - Algiers</option>
+                <option value="Oran">31 - Oran</option>
+                <option value="Setif">19 - Setif</option>
+                <option value="Constantine">25 - Constantine</option>
+                <!-- يمكنك إضافة باقي الولايات -->
+            </select>
+
+            <label>رابط الصورة (اختياري):</label>
+            <input type="text" id="image" placeholder="اسم الصورة أو رابط خارجي">
+
+            <button type="submit">إضافة المنتج</button>
+        </form>
+        <a href="index.html" class="back-link">عودة للرئيسية</a>
+    </div>
+
+    <script>
+        document.getElementById('productForm').addEventListener('submit', async function (e) {
+            e.preventDefault(); // منع إعادة تحميل الصفحة
+
+            // جلب البيانات من الحقول
+            const name = document.getElementById('name').value;
+            const price = document.getElementById('price').value;
+            const category = document.getElementById('category').value;
+            const wilaya = document.getElementById('wilaya').value;
+            const image = document.getElementById('image').value || 'default.png';
+
+            const productData = { name, price, category, wilaya, image };
+
+            try {
+                // إرسال طلب POST إلى السيرفر
+                const response = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(productData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert('✅ تم إضافة المنتج بنجاح!');
+                    document.getElementById('productForm').reset(); // تنظيف الحقول
+                } else {
+                    alert('❌ خطأ: ' + (result.error || 'فشل إضافة المنتج'));
+                }
+            } catch (err) {
+                console.error(err);
+                alert('حدث خطأ في الاتصال بالسيرفر');
+            }
+        });
+    </script>
+</body>
+
+</html>

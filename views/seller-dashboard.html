@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>منصة التاجر - السوق المفتوح</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap'); body{font-family:'Cairo';}</style>
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen">
+
+    <!-- ناف بار البائع -->
+    <nav class="bg-indigo-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-store text-yellow-400 text-xl"></i>
+                <h1 class="text-xl font-bold">فضاء البائعين</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="sellerName" class="font-semibold text-indigo-200"></span>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-4 py-1 rounded-lg text-sm font-bold transition">
+                    <i class="fa-solid fa-right-from-bracket"></i> خروج
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <!-- ============ 1. القسم الجانبي: إضافة منتج ============ -->
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-2xl shadow-xl sticky top-24 border-t-8 border-indigo-600">
+                    <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-indigo-600"></i> نشر منتج جديد
+                    </h2>
+                    <form id="addProductForm" class="space-y-4">
+                        <div>
+                            <label class="text-xs font-bold text-gray-500">اسم السلعة</label>
+                            <input type="text" id="pName" placeholder="مثال: ساعة يد ذكية" class="input-field" required>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-500">السعر (DZD)</label>
+                            <input type="number" id="pPrice" placeholder="مثال: 5500" class="input-field" required>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-500">الفئة</label>
+                            <select id="pCat" class="input-field" required>
+                                <option value="" selected disabled>اختر التصنيف</option>
+                                <option value="Phones">هواتف</option>
+                                <option value="Electronics">إلكترونيات</option>
+                                <option value="Clothing">ملابس</option>
+                                <option value="Home">منزل وديكور</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-500">الولاية</label>
+                            <select id="pWilaya" class="input-field" required>
+                                <option value="Algiers">الجزائر</option>
+                                <option value="Oran">وهران</option>
+                                <option value="Setif">سطيف</option>
+                                <option value="Constantine">قسنطينة</option>
+                                <option value="Adrar">أدرار</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-500">رابط الصورة</label>
+                            <input type="text" id="pImage" placeholder="http://..." class="input-field">
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 font-bold shadow-md transition transform hover:scale-105">
+                            نشر الآن <i class="fa-solid fa-paper-plane mr-2"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ============ 2. القسم الرئيسي: سوق المنتجات ============ -->
+            <div class="lg:col-span-3">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 border-r-4 border-yellow-500 pr-3">
+                        سوق المنتجات الحالي
+                    </h2>
+                    <button onclick="loadAllProducts()" class="text-indigo-600 hover:underline text-sm">
+                        <i class="fa-solid fa-rotate"></i> تحديث القائمة
+                    </button>
+                </div>
+
+                <!-- شبكة المنتجات -->
+                <div id="marketContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- سيتم تحميل المنتجات هنا -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <style type="text/tailwindcss">
+        @layer components {
+            .input-field {
+                @apply w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 outline-none transition bg-gray-50;
+            }
+        }
+    </style>
+
+    <script>
+        const currentUserId = localStorage.getItem('user_id');
+        const username = localStorage.getItem('username');
+        
+        // عرض اسم البائع
+        if(username) document.getElementById('sellerName').innerText = `مرحباً، ${username}`;
+
+        // 1. دالة إضافة منتج
+        document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري النشر...';
+            btn.disabled = true;
+
+            const data = {
+                name: document.getElementById('pName').value,
+                price: document.getElementById('pPrice').value,
+                category: document.getElementById('pCat').value,
+                wilaya: document.getElementById('pWilaya').value,
+                image: document.getElementById('pImage').value || 'https://placehold.co/400x300?text=Product',
+                sellerId: currentUserId // ربط المنتج بهذا البائع
+            };
+
+            try {
+                const res = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+
+                if(res.ok) {
+                    alert('✅ تم نشر المنتج في السوق!');
+                    e.target.reset();
+                    loadAllProducts(); // تحديث القائمة لرؤية المنتج الجديد
+                } else {
+                    alert('فشل النشر');
+                }
+            } catch(err) { console.error(err); } 
+            finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+
+        // 2. دالة جلب كل المنتجات (للبائع والآخرين)
+        async function loadAllProducts() {
+            const container = document.getElementById('marketContainer');
+            container.innerHTML = '<p class="text-center col-span-full py-10">جاري تحميل السوق...</p>';
+
+            try {
+                // نطلب كل المنتجات بدون فلتر sellerId لنرى الجميع
+                const res = await fetch('/api/products'); 
+                const products = await res.json();
+                
+                container.innerHTML = '';
+
+                products.forEach(p => {
+                    // التحقق هل هذا المنتج لي أم لبائع آخر؟
+                    const isMine = p.sellerId === currentUserId;
+                    
+                    // تصميم البطاقة
+                    const badge = isMine 
+                        ? `<span class="absolute top-2 right-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded shadow">منتجي (أنا)</span>` 
+                        : `<span class="absolute top-2 right-2 bg-gray-500 text-white text-xs font-bold px-2 py-1 rounded shadow opacity-70">بائع آخر</span>`;
+
+                    const borderClass = isMine ? 'border-2 border-green-500' : 'border border-gray-200';
+
+                    container.innerHTML += `
+                        <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition relative group ${borderClass}">
+                            ${badge}
+                            <div class="h-40 bg-gray-200 overflow-hidden">
+                                <img src="${p.image}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            </div>
+                            <div class="p-4">
+                                <div class="flex justify-between items-start">
+                                    <h3 class="font-bold text-gray-800 line-clamp-1">${p.name}</h3>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-gray-500 mt-1 mb-3">
+                                    <span class="bg-gray-100 px-2 py-0.5 rounded">${p.category}</span>
+                                    <span><i class="fa-solid fa-location-dot"></i> ${p.wilaya}</span>
+                                </div>
+                                <div class="flex justify-between items-center border-t pt-3">
+                                    <span class="font-bold text-indigo-600 text-lg">${p.price.toLocaleString()} DA</span>
+                                    ${!isMine ? '<span class="text-xs text-gray-400">للمنافسة</span>' : '<span class="text-xs text-green-600 font-bold"><i class="fa-solid fa-check"></i> معروض</span>'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        // تشغيل عند التحميل
+        loadAllProducts();
+    </script>
+</body>
+</html>

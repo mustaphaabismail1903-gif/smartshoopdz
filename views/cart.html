@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سلة المشتريات | SmartShop-DZ</title>
+    <!-- استدعاء Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- استدعاء FontAwesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- استدعاء خط Cairo -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <!-- شريط علوي بسيط -->
+    <nav class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-indigo-700 flex items-center gap-2">
+                <i class="fa-solid fa-cart-shopping"></i> سلة المشتريات
+            </h1>
+            <a href="index.html" class="text-sm font-semibold text-gray-500 hover:text-indigo-600 transition flex items-center gap-1">
+                عودة للتسوق <i class="fa-solid fa-arrow-left"></i>
+            </a>
+        </div>
+    </nav>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="container mx-auto px-4 py-8 flex-grow max-w-3xl">
+        
+        <!-- حاوية السلة -->
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
+            
+            <!-- عنوان القائمة -->
+            <div class="bg-indigo-50 px-6 py-4 border-b border-indigo-100 flex justify-between items-center">
+                <h2 class="font-bold text-indigo-900">المنتجات المختارة</h2>
+                <span id="items-count" class="bg-indigo-200 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold">0 منتج</span>
+            </div>
+
+            <!-- قائمة العناصر (سيتم ملؤها بواسطة JS) -->
+            <div id="cart-items" class="divide-y divide-gray-100">
+                <!-- هنا يتم حقن العناصر -->
+            </div>
+
+            <!-- رسالة السلة فارغة (مخفية افتراضياً) -->
+            <div id="empty-cart-msg" class="hidden flex flex-col items-center justify-center py-12 text-center">
+                <div class="bg-gray-100 p-4 rounded-full mb-3">
+                    <i class="fa-solid fa-basket-shopping text-4xl text-gray-400"></i>
+                </div>
+                <p class="text-gray-500 font-semibold text-lg">سلة المشتريات فارغة!</p>
+                <a href="index.html" class="mt-4 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition shadow-md text-sm">
+                    تصفح المنتجات الآن
+                </a>
+            </div>
+
+            <!-- ملخص الدفع -->
+            <div id="checkout-section" class="bg-gray-50 p-6 border-t border-gray-200">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-lg font-bold text-gray-700">المجموع الكلي:</span>
+                    <span id="total" class="text-2xl font-bold text-green-600">0 DZD</span>
+                </div>
+
+                <button onclick="checkout()" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-indigo-700 transition duration-300 shadow-lg hover:shadow-xl flex justify-center items-center gap-2 group">
+                    <span>تأكيد الطلب (Simulated)</span>
+                    <i class="fa-solid fa-check-circle group-hover:scale-110 transition"></i>
+                </button>
+                
+                <button onclick="clearCart()" class="w-full mt-3 text-red-500 text-sm hover:text-red-700 hover:underline transition text-center">
+                    <i class="fa-regular fa-trash-can"></i> إفراغ السلة
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- تذييل الصفحة -->
+    <footer class="text-center py-6 text-gray-400 text-sm">
+        &copy; SmartShop-DZ Project
+    </footer>
+
+    <script>
+        // جلب السلة من LocalStorage
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const container = document.getElementById('cart-items');
+        const emptyMsg = document.getElementById('empty-cart-msg');
+        const checkoutSection = document.getElementById('checkout-section');
+        const countBadge = document.getElementById('items-count');
+        
+        let total = 0;
+
+        // دالة لعرض العناصر
+        function renderCart() {
+            // تحديث العداد
+            countBadge.innerText = `${cart.length} منتج`;
+
+            if (cart.length === 0) {
+                // إظهار رسالة الفراغ وإخفاء القسم السفلي
+                container.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                checkoutSection.classList.add('hidden');
+                return;
+            }
+
+            // إخفاء رسالة الفراغ وإظهار القسم السفلي
+            emptyMsg.classList.add('hidden');
+            checkoutSection.classList.remove('hidden');
+
+            cart.forEach((item, index) => {
+                total += item.price;
+                
+                // إنشاء عنصر HTML لكل منتج
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'flex justify-between items-center p-4 hover:bg-gray-50 transition';
+                
+                itemDiv.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-bold">
+                            ${index + 1}
+                        </div>
+                        <div>
+                            <h3 class="text-gray-800 font-bold text-md">${item.name}</h3>
+                            <span class="text-xs text-gray-500">الكمية: 1</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="block font-bold text-indigo-600">${item.price.toLocaleString()} DZD</span>
+                    </div>
+                `;
+                container.appendChild(itemDiv);
+            });
+
+            // تحديث المجموع
+            document.getElementById('total').innerText = `${total.toLocaleString()} DZD`;
+        }
+
+        // تشغيل الدالة عند التحميل
+        renderCart();
+
+        // دالة إفراغ السلة
+        function clearCart() {
+            if(confirm('هل أنت متأكد من إفراغ السلة؟')) {
+                localStorage.removeItem('cart');
+                window.location.reload();
+            }
+        }
+
+        // دالة الدفع (Checkout)
+        async function checkout() {
+            if(cart.length === 0) return alert('السلة فارغة!');
+
+            // تغيير نص الزر أثناء التحميل
+            const btn = document.querySelector('button[onclick="checkout()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري المعالجة...';
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            // مستخدم وهمي لغرض التجربة
+            const userId = "64b0f1a9e1b2c3d4e5f6g7h8"; 
+
+            const orderData = {
+                userId: userId, 
+                products: cart.map(item => ({ productId: item.id, quantity: 1 })),
+                totalAmount: total
+            };
+
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+                
+                const data = await res.json();
+                
+                if(res.ok) {
+                    // نجاح
+                    alert('🎉 ' + data.message);
+                    localStorage.removeItem('cart'); 
+                    window.location.href = 'index.html';
+                } else {
+                    // فشل
+                    alert('❌ فشل الطلب: ' + (data.error || 'خطأ غير معروف'));
+                    // إعادة الزر لحالته الطبيعية
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('حدث خطأ في الاتصال بالسيرفر');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>
