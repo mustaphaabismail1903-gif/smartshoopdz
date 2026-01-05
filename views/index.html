@@ -50,7 +50,7 @@
         <!-- شريط البحث -->
         <div class="max-w-4xl mx-auto bg-white p-2 rounded-xl shadow-lg grid grid-cols-1 md:grid-cols-4 gap-2 text-gray-800">
             <input type="text" id="wilayaInput" placeholder="📍 الولاية (مثال: Algiers)" class="p-2 rounded border focus:outline-none focus:border-indigo-500">
-            <input type="text" id="catInput" placeholder="📂 الفئة (مثال: Phones)" class="p-2 rounded border focus:outline-none focus:border-indigo-500">
+            <input type="text" id="searchName" placeholder="📂 اسم المنتج (مثال: ساعة يد)" class="p-2 rounded border focus:outline-none focus:border-indigo-500">
             <input type="number" id="priceInput" placeholder="💰 أقصى سعر (DZD)" class="p-2 rounded border focus:outline-none focus:border-indigo-500">
             <button onclick="fetchProducts()" class="bg-yellow-500 text-indigo-900 font-bold py-2 rounded hover:bg-yellow-400 transition">
                 <i class="fa-solid fa-search"></i> بحث
@@ -90,12 +90,12 @@
         // جلب المنتجات
         async function fetchProducts() {
             const wilaya = document.getElementById('wilayaInput').value;
-            const category = document.getElementById('catInput').value;
+            const name = document.getElementById('searchName').value;
             const maxPrice = document.getElementById('priceInput').value;
 
             let url = '/api/products?';
             if(wilaya) url += `wilaya=${wilaya}&`;
-            if(category) url += `category=${category}&`;
+            if(name) url += `name=${name}&`;
             if(maxPrice) url += `maxPrice=${maxPrice}`;
 
             const container = document.getElementById('products-container');

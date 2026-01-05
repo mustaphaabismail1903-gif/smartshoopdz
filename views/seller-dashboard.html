@@ -90,6 +90,9 @@
                 <div id="marketContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <!-- سيتم تحميل المنتجات هنا -->
                 </div>
+
+                <!-- قسم الطلبات الواردة -->
+                <div id="ordersContainer" class="mt-8"></div>
             </div>
 
         </div>
@@ -104,9 +107,16 @@
     </style>
 
     <script>
-        const currentUserId = localStorage.getItem('user_id');
-        const username = localStorage.getItem('username');
-        
+        // قراءة معرف المستخدم (نتعامل مع عدة تسميات ممكنة)
+        const currentUserId = localStorage.getItem('userId') || localStorage.getItem('user_id') || localStorage.getItem('userid') || localStorage.getItem('userId');
+        const username = localStorage.getItem('username') || localStorage.getItem('userName') || '';
+
+        // إذا لم نجد معرف المستخدم، نطلب من المستخدم تسجيل الدخول
+        if (!currentUserId) {
+            alert('الرجاء تسجيل الدخول أو إعادة تسجيل الدخول حتى تتمكن من نشر المنتجات.');
+            window.location.href = 'login.html';
+        }
+
         // عرض اسم البائع
         if(username) document.getElementById('sellerName').innerText = `مرحباً، ${username}`;
 
@@ -125,7 +135,8 @@
                 category: document.getElementById('pCat').value,
                 wilaya: document.getElementById('pWilaya').value,
                 image: document.getElementById('pImage').value || 'https://placehold.co/400x300?text=Product',
-                sellerId: currentUserId // ربط المنتج بهذا البائع
+                sellerId: currentUserId, // ربط المنتج بهذا البائع
+                userId: currentUserId
             };
 
             try {
@@ -138,9 +149,10 @@
                 if(res.ok) {
                     alert('✅ تم نشر المنتج في السوق!');
                     e.target.reset();
-                    loadAllProducts(); // تحديث القائمة لرؤية المنتج الجديد
+                    loadMyProducts(); // تحديث القائمة لرؤية المنتج الجديد
                 } else {
-                    alert('فشل النشر');
+                    const err = await res.json();
+                    alert('فشل النشر: ' + (err.error || res.statusText));
                 }
             } catch(err) { console.error(err); } 
             finally {
@@ -149,53 +161,191 @@
             }
         });
 
-        // 2. دالة جلب كل المنتجات (للبائع والآخرين)
-        async function loadAllProducts() {
+        // 2. جلب منتجات هذا البائع فقط
+        async function loadMyProducts() {
             const container = document.getElementById('marketContainer');
-            container.innerHTML = '<p class="text-center col-span-full py-10">جاري تحميل السوق...</p>';
+            container.innerHTML = '<p class="text-center col-span-full py-10">جاري تحميل منتجاتك...</p>';
 
             try {
-                // نطلب كل المنتجات بدون فلتر sellerId لنرى الجميع
-                const res = await fetch('/api/products'); 
+                const res = await fetch(`/api/products?sellerId=${currentUserId}`);
                 const products = await res.json();
-                
+
+                window.myProducts = products; // Store for edit functionality
+
                 container.innerHTML = '';
 
+                if (!Array.isArray(products) || products.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-center text-gray-400 py-10">لم تقم بإضافة أي منتجات بعد.</div>';
+                    return;
+                }
+
                 products.forEach(p => {
-                    // التحقق هل هذا المنتج لي أم لبائع آخر؟
-                    const isMine = p.sellerId === currentUserId;
-                    
-                    // تصميم البطاقة
-                    const badge = isMine 
-                        ? `<span class="absolute top-2 right-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded shadow">منتجي (أنا)</span>` 
-                        : `<span class="absolute top-2 right-2 bg-gray-500 text-white text-xs font-bold px-2 py-1 rounded shadow opacity-70">بائع آخر</span>`;
+                    const isMine = (p.sellerId && p.sellerId.toString() === currentUserId);
 
-                    const borderClass = isMine ? 'border-2 border-green-500' : 'border border-gray-200';
+                    const card = document.createElement('div');
+                    card.className = `bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition relative group border-2 border-green-500`;
 
-                    container.innerHTML += `
-                        <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition relative group ${borderClass}">
-                            ${badge}
-                            <div class="h-40 bg-gray-200 overflow-hidden">
-                                <img src="${p.image}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                    card.innerHTML = `
+                        <div class="absolute top-2 right-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded shadow">منتجي (أنا)</div>
+                        <div class="h-40 bg-gray-200 overflow-hidden">
+                            <img src="${p.image}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-bold text-gray-800 line-clamp-1">${p.name}</h3>
+                            <div class="flex items-center gap-2 text-xs text-gray-500 mt-1 mb-3">
+                                <span class="bg-gray-100 px-2 py-0.5 rounded">${p.category}</span>
+                                <span><i class="fa-solid fa-location-dot"></i> ${p.wilaya}</span>
                             </div>
-                            <div class="p-4">
-                                <div class="flex justify-between items-start">
-                                    <h3 class="font-bold text-gray-800 line-clamp-1">${p.name}</h3>
-                                </div>
-                                <div class="flex items-center gap-2 text-xs text-gray-500 mt-1 mb-3">
-                                    <span class="bg-gray-100 px-2 py-0.5 rounded">${p.category}</span>
-                                    <span><i class="fa-solid fa-location-dot"></i> ${p.wilaya}</span>
-                                </div>
-                                <div class="flex justify-between items-center border-t pt-3">
-                                    <span class="font-bold text-indigo-600 text-lg">${p.price.toLocaleString()} DA</span>
-                                    ${!isMine ? '<span class="text-xs text-gray-400">للمنافسة</span>' : '<span class="text-xs text-green-600 font-bold"><i class="fa-solid fa-check"></i> معروض</span>'}
+                            <div class="flex justify-between items-center border-t pt-3">
+                                <span class="font-bold text-indigo-600 text-lg">${p.price.toLocaleString()} DA</span>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="handleEdit('${p._id}')" class="bg-yellow-400 text-white px-3 py-1 rounded-lg text-sm">تعديل</button>
+                                    <button onclick="handleDelete('${p._id}')" class="bg-red-500 text-white px-3 py-1 rounded-lg text-sm">حذف</button>
                                 </div>
                             </div>
                         </div>
                     `;
+
+                    container.appendChild(card);
                 });
             } catch (err) {
                 console.error(err);
+            }
+        }
+
+        // حذف منتج
+        async function handleDelete(productId) {
+            if (!confirm('هل أنت متأكد أنك تريد حذف هذا المنتج؟')) return;
+
+            try {
+                const res = await fetch(`/api/products/${productId}`, {
+                    method: 'DELETE',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ userId: currentUserId })
+                });
+
+                if (res.ok) {
+                    alert('تم حذف المنتج');
+                    loadMyProducts();
+                } else {
+                    const err = await res.json();
+                    alert('فشل الحذف: ' + (err.error || res.statusText));
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        // تعديل منتج عبر مودال
+        let currentProductId = null;
+
+        function handleEdit(productId) {
+            const prod = window.myProducts.find(p => p._id === productId);
+            if (!prod) return;
+
+            currentProductId = productId;
+
+            // ملء الحقول بالبيانات الحالية
+            document.getElementById('editName').value = prod.name;
+            document.getElementById('editPrice').value = prod.price;
+            document.getElementById('editCat').value = prod.category;
+            document.getElementById('editWilaya').value = prod.wilaya;
+            document.getElementById('editImage').value = prod.image;
+
+            // عرض المودال
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+            currentProductId = null;
+        }
+
+        async function submitUpdate() {
+            const data = {
+                name: document.getElementById('editName').value,
+                price: document.getElementById('editPrice').value,
+                category: document.getElementById('editCat').value,
+                wilaya: document.getElementById('editWilaya').value,
+                image: document.getElementById('editImage').value,
+                userId: currentUserId
+            };
+
+            try {
+                const res = await fetch(`/api/products/${currentProductId}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    alert('تم تحديث المنتج');
+                    closeEditModal();
+                    loadMyProducts();
+                } else {
+                    const err = await res.json();
+                    alert('فشل التحديث: ' + (err.error || res.statusText));
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        // ------------------ Incoming Orders Section ------------------
+        // نجلب الطلبات التي تحتوي على منتجات تابعة لهذا البائع
+        async function loadSellerOrders() {
+            const container = document.getElementById('ordersContainer');
+            if(!container) return;
+            container.innerHTML = '<p class="text-center py-6">جاري تحميل الطلبات الواردة...</p>';
+
+            try {
+                const res = await fetch(`/api/orders/seller/${currentUserId}`);
+                const items = await res.json();
+
+                if (!Array.isArray(items) || items.length === 0) {
+                    container.innerHTML = '<div class="text-center text-gray-500 py-6">لا توجد طلبات واردة حتى الآن.</div>';
+                    return;
+                }
+
+                let html = `<div class="bg-white p-4 rounded-lg shadow">
+                    <h3 class="text-lg font-bold mb-4">الطلبات الواردة</h3>
+                    <div class="overflow-x-auto">
+                    <table class="w-full text-sm border-collapse">
+                        <thead class="text-right text-gray-600 text-xs bg-gray-100">
+                            <tr>
+                                <th class="px-3 py-2 border-b">اسم العميل</th>
+                                <th class="px-3 py-2 border-b">الهاتف</th>
+                                <th class="px-3 py-2 border-b">الولاية</th>
+                                <th class="px-3 py-2 border-b">المنتج</th>
+                                <th class="px-3 py-2 border-b">الكمية</th>
+                                <th class="px-3 py-2 border-b">السعر الكلي</th>
+                                <th class="px-3 py-2 border-b">الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">`;
+
+                items.forEach((it, index) => {
+                    const rowClass = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                    html += `
+                        <tr class="${rowClass} hover:bg-gray-100 transition">
+                            <td class="px-3 py-2">${it.customerName}</td>
+                            <td class="px-3 py-2">${it.phoneNumber}</td>
+                            <td class="px-3 py-2">${it.wilaya}</td>
+                            <td class="px-3 py-2">${it.productName}</td>
+                            <td class="px-3 py-2 text-center">${it.quantity}</td>
+                            <td class="px-3 py-2 text-left">${(it.totalPrice || 0).toLocaleString()} DA</td>
+                            <td class="px-3 py-2">
+                                <span class="px-2 py-1 rounded-full text-xs font-bold ${
+                                    it.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'
+                                }">${it.status}</span>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody></table></div></div>`;
+
+                container.innerHTML = html;
+
+            } catch (err) {
+                console.error('orders load failed', err);
+                container.innerHTML = '<div class="text-center text-red-500 py-6">فشل جلب الطلبات</div>';
             }
         }
 
@@ -205,7 +355,57 @@
         }
 
         // تشغيل عند التحميل
-        loadAllProducts();
+        loadMyProducts();
+        loadSellerOrders();
     </script>
+
+    <!-- مودال تعديل المنتج -->
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md mx-4">
+            <h2 class="text-xl font-bold mb-4 text-gray-800 text-center">تعديل المنتج</h2>
+            <form id="editProductForm" class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold text-gray-500">اسم السلعة</label>
+                    <input type="text" id="editName" placeholder="مثال: ساعة يد ذكية" class="input-field" required>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500">السعر (DZD)</label>
+                    <input type="number" id="editPrice" placeholder="مثال: 5500" class="input-field" required>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500">الفئة</label>
+                    <select id="editCat" class="input-field" required>
+                        <option value="" selected disabled>اختر التصنيف</option>
+                        <option value="Phones">هواتف</option>
+                        <option value="Electronics">إلكترونيات</option>
+                        <option value="Clothing">ملابس</option>
+                        <option value="Home">منزل وديكور</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500">الولاية</label>
+                    <select id="editWilaya" class="input-field" required>
+                        <option value="Algiers">الجزائر</option>
+                        <option value="Oran">وهران</option>
+                        <option value="Setif">سطيف</option>
+                        <option value="Constantine">قسنطينة</option>
+                        <option value="Adrar">أدرار</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500">رابط الصورة</label>
+                    <input type="text" id="editImage" placeholder="http://..." class="input-field">
+                </div>
+            </form>
+            <div class="flex gap-2 mt-6">
+                <button type="button" onclick="submitUpdate()" class="flex-1 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 font-bold transition">
+                    تحديث <i class="fa-solid fa-save ml-2"></i>
+                </button>
+                <button type="button" onclick="closeEditModal()" class="flex-1 bg-gray-500 text-white py-3 rounded-lg hover:bg-gray-600 font-bold transition">
+                    إلغاء <i class="fa-solid fa-times ml-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -10,6 +10,10 @@ const OrderSchema = new mongoose.Schema({
     ],
     totalAmount: { type: Number, required: true },
     status: { type: String, default: 'Pending' },
+    customerName: { type: String, required: true },
+    phoneNumber: { type: String, required: true },
+    address: { type: String },
+    wilaya: { type: String },
     createdAt: { type: Date, default: Date.now }
 });
 
